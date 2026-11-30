@@ -3,7 +3,7 @@
 // Estrategia: network-first (siempre intentar última versión)
 // ═══════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'docs-v95-negritas';   // (29-nov) URW Gothic con font-weight 400 (así se arma la negrita) + banner.css v7 y seguridad.js v16 del Hub
+const CACHE_VERSION = 'docs-v96-buscador-filtro';   // (30-nov) pieza de tablas cae6bdbf: el buscador del embudito busca en TODOS los valores, no solo en los primeros 300 + manual v44
 const CACHE_ASSETS = [
   'fonts/URWGothic-Book.ttf',
   './',
