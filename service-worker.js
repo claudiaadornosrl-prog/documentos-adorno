@@ -3,7 +3,7 @@
 // Estrategia: network-first (siempre intentar última versión)
 // ═══════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'docs-v94-cache-propia';   // (25-nov) el activate borra solo las cachés docs-* (antes borraba las de todos los módulos del dominio, POS incluido)
+const CACHE_VERSION = 'docs-v95-negritas';   // (29-nov) URW Gothic con font-weight 400 (así se arma la negrita) + banner.css v7 y seguridad.js v16 del Hub
 const CACHE_ASSETS = [
   'fonts/URWGothic-Book.ttf',
   './',
