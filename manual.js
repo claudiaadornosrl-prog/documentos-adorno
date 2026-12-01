@@ -66,6 +66,7 @@ function _manualSecciones() {
         'Controlá que el importe de la factura coincida con el egreso cargado.',
         'La columna Etapa muestra con un ícono dónde está el archivo (pasá el mouse para ver la carpeta y el nombre): reloj = por archivar (el sistema lo sube solo al OneDrive cada hora) · reloj azul = PDF nuevo esperando (se usó «Cambiar PDF») · carpeta amarilla = en 1 - SIN CONTABILIZAR · carpeta azul = en proceso (otra carpeta de CONTABILIZAR, por ejemplo 2 - CONTABILIZADO SIN CONTROLAR) · archivo verde = archivada en FACTURAS (etapa final) · flecha roja = archivo rechazado, esperando que el local suba uno nuevo · ⚠ rojo = el archivo ya no está donde se guardó (ver más abajo). Lo mismo vale para la pestaña Depósitos.',
         '⚠ Observar: si algo está mal, marcalo con el triángulo y escribí el motivo — le llega el aviso al local para corregir; la fila queda en amarillo y se puede filtrar por Estado = Observadas. Si el problema es el archivo adjunto (PDF en blanco, foto equivocada, ilegible), al observar el sistema pregunta y, si aceptás, borra el archivo del OneDrive (papelera) y le pide al local que vuelva a adjuntarlo desde Tesorería. Si el archivo ya salió de SIN CONTABILIZAR pide confirmación extra porque puede haber un asiento que revisar. La observación se levanta con el tilde de al lado.',
+        'Clodi te lo puede dejar preparado: decile «observá la factura de Alcorta del 18/11 por 65.101: el importe no coincide». Busca la factura, la muestra con el ⚠ resaltado y deja escrito el motivo; se manda recién cuando tocás Enviar en su tarjeta (con la cara, como siempre). Si hay varias que coinciden, te las nombra para que elijas. Por Clodi no se ofrece borrar el archivo: si el problema es el PDF, observalo a mano con el triángulo.',
         'La factura ya NO viaja por mail: el sistema la sube sola al OneDrive, a CONTABILIZAR / 1 - SIN CONTABILIZAR, con el código MOV en el nombre. Administración la contabiliza, la renombra (G PROVEEDOR FC 0001-00001234) y la archiva como siempre: el link del movimiento la sigue por su ID aunque cambie de nombre o carpeta. La columna Etapa muestra en qué carpeta está.',
         '⚠ rojo en la columna Etapa (no confundir con el ⚠ de Observar, que está en la columna de control): el archivo ya no está donde el sistema lo guardó, y por eso la fila no se puede abrir. Casi siempre pasa porque en administración, al contabilizar, guardaron la factura como un archivo NUEVO (la volvieron a escanear, o la copiaron con otro nombre) y borraron el original. El sistema sigue el archivo si lo renombran o lo mueven de carpeta, pero no si hacen uno nuevo. Si es una copia idéntica la encuentra sola en menos de una hora y el ⚠ se va; si el archivo cambió, no puede saber cuál es. El tilde de control, si ya estaba, sigue valiendo: solo falta el link.',
         'Qué hacer con el ⚠ rojo: NO hace falta pedirle el archivo al local. La factura casi seguro está en el OneDrive con otro nombre (por ejemplo "G PROVEEDOR FC 1234 - VARIOS <LOCAL>" en CONTABILIZAR / 2 - CONTABILIZADO SIN CONTROLAR). Avisale a JP qué movimiento es (fecha, local e importe, o el código MOV que se ve al pasar el mouse) y, si administración sabe con qué nombre la guardó, mejor: JP la vuelve a vincular. Solo si de verdad se borró y no aparece en ningún lado: si alguien de la oficina tiene el PDF, se sube con «Cambiar PDF» (entra como nuevo a 1 - SIN CONTABILIZAR); si no, se observa para que el local la vuelva a adjuntar.',
@@ -78,6 +79,7 @@ function _manualSecciones() {
       desc: 'Depósitos bancarios cargados desde Tesorería con el comprobante adjunto.',
       pasos: [
         'Mismo funcionamiento que Facturas: "Ver comprobante" abre la foto, se controla con ☑, se puede ⚠ observar y se puede cambiar el archivo con la flechita ⬆ «Cambiar PDF».',
+        'Clodi te lo puede dejar preparado: decile «observá el depósito de Unicenter del 3/11: el comprobante es de otro día». Igual que en Facturas, se manda recién cuando tocás Enviar.',
         'Es el tercer tipo de respaldo que se elige al cargar en Tesorería: recibo firmado / factura / depósito bancario.',
         'El comprobante se guarda solo en el OneDrive: entra por CONTABILIZAR / 1 - SIN CONTABILIZAR y administración, después de conciliarlo, lo archiva en <año>/RECIBOS Y RETIROS LOCALES/<MES> (junto a los recibos de caja). El link lo sigue aunque lo muevan o lo renombren.',
       ],
@@ -106,6 +108,16 @@ function _manualSecciones() {
         'Ocultar columnas: en el mismo menú, «Ocultar columna». Para volver a verlas: «Mostrar» en la barrita de arriba de la tabla, o «Columnas» en el menú de cualquier título. Las columnas ocultas se recuerdan en esa computadora.',
         'Agrandar o achicar columnas: arrastrar el borde derecho del título. Doble clic en ese borde (o «Anchos automáticos» en el menú) vuelve al ancho normal. Los anchos también se recuerdan en esa computadora.',
         'Los filtros del embudito duran mientras la página esté abierta; al recargarla, la tabla vuelve a mostrarse completa.',
+      ],
+    },
+    {
+      icon: '💬', titulo: 'Clodi te ayuda en Documentos',
+      desc: 'Clodi busca lo pendiente y te deja preparadas las observaciones. Nunca guarda nada sola: lo que cambia algo se manda recién cuando tocás Enviar en su tarjeta.',
+      pasos: [
+        'Buscar lo que falta: decile «¿qué facturas de Alcorta faltan controlar de noviembre?», «¿qué recibos de sueldo de octubre están sin firma?» o «mostrame los depósitos observados». Abre la pestaña, deja puestos los filtros (año, caja o empleada, estado y buscador) y te dice cuántos hay. Es solo una consulta: no cambia nada.',
+        'Si le pediste un mes, al lado del buscador aparece la pastilla «📅 noviembre 2026 ✕»: la lista muestra solo ese mes. Tocándola se vuelve a ver todo el año (también se va sola si cambiás el año).',
+        'Observar: decile qué factura o depósito es (fecha, local, importe o proveedor) y qué está mal. Ver los pasos de Facturas y Depósitos.',
+        'Lo que Clodi NO hace: tildar el control, sacar un control, rechazar firmas o archivos, levantar observaciones ni cambiar el PDF. Eso se hace a mano en la pantalla.',
       ],
     },
     {
