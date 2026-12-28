@@ -3,7 +3,7 @@
 // Estrategia: network-first (siempre intentar última versión)
 // ═══════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'docs-v103-casillas-pastilla';   // (28-dic) filtros e ingreso en pastilla y con la letra del sistema
+const CACHE_VERSION = 'docs-v104-controlado-cerrado';   // (28-dic) un documento controlado no se escanea, cambia ni rechaza hasta sacar el control + manual v51
 const CACHE_ASSETS = [
   'fonts/URWGothic-Book.ttf',
   './',
