@@ -1492,6 +1492,7 @@ const _ICO = {
   clip: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>',
   impresora: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
   girar: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>',
+  ojo: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
   subir: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
 };
 // (13-oct, JP) solo el ícono; el significado aparece al pasar el mouse
@@ -1840,7 +1841,7 @@ function renderRespaldo(pre) {
     if (f.reemplazo) {
       // (25-nov, JP) «Cambiar PDF»: el nuevo está en el bucket y el VPS se lo pone al mismo archivo del OneDrive (cada 10 min)
       const r = f.reemplazo;
-      enviada = `<span class="ctl azul" title="${escHtml('PDF nuevo esperando: lo subió ' + String(r.por || '').split('@')[0] + (r.at ? ' el ' + new Date(r.at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '') + (r.motivo ? ' («' + r.motivo + '»)' : '') + '.\nEn unos minutos reemplaza al archivo del OneDrive (mismo nombre y carpeta).')}">${_ICO.reloj}</span>`;
+      enviada = `<span class="ctl azul" title="${escHtml('PDF nuevo esperando: lo subió ' + String(r.por || '').split('@')[0] + (r.at ? ' el ' + new Date(r.at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '') + (r.motivo ? ' («' + r.motivo + '»)' : '') + '.\nEn unos minutos reemplaza al archivo del OneDrive (mismo nombre y carpeta).')}">${_ICO.reloj}</span>` + _escOjo('respaldo-' + f.id);
     } else if (f.respaldo_rechazado_at && !f.factura_path) {
       enviada = `<span class="ctl rojo" title="Archivo rechazado, esperando uno nuevo. Motivo: ${escHtml(f.respaldo_rechazo_motivo || '')}">${_ICO.deshacer}</span>`;
     } else if (f.archivo_item_id && /borrado/i.test(f.archivo_carpeta || '')) {
@@ -2215,6 +2216,7 @@ async function docCambiarPdf(id, escaneo) {   // (28-dic) escaneo = PDF que vien
   if (eUp) { toast('No se pudo subir el archivo: ' + eUp.message, 'error'); return; }
   const { data, error } = await cli.rpc('doc_cambiar_respaldo', { p_id: id, p_objeto: objeto, p_motivo: motivo.trim() });
   if (error) { toast('No se pudo cambiar el PDF: ' + error.message, 'error'); return; }
+  if (file.type === 'application/pdf') _escGuardarVista('respaldo-' + id, file);
   toast(data && data.modo === 'reemplazo'
     ? '✓ Archivo nuevo subido — en unos minutos reemplaza al del OneDrive. Hay que volver a controlarlo.'
     : '✓ Archivo nuevo subido — en menos de una hora entra a 1 - SIN CONTABILIZAR. Hay que volver a controlarlo.');
@@ -2322,10 +2324,16 @@ function _escIcono(tipo, id, titulo) {
   if (!_escDir) return `<span class="ctl cambia esc-sin" title="Escanear: en esta computadora todavía no está conectado el escáner. Tocá para conectarlo." onclick="event.stopPropagation();escSinConectar(this)">${_ICO.impresora}</span>`;
   return `<span class="ctl cambia esc" title="${escHtml(titulo)}" onclick="event.stopPropagation();escAbrir(this, '${tipo}', ${id})">${_ICO.impresora}</span>`;
 }
+// (28-dic, JP: «¿por qué no puedo abrir el PDF?») lo recién escaneado o adjuntado se puede ver enseguida, sin esperar a que esté en
+// el OneDrive. Queda solo en la memoria de esta pantalla: al recargar o cerrar, se va.
+const _escVistos = {};
+function _escGuardarVista(k, file) { if (_escVistos[k]) URL.revokeObjectURL(_escVistos[k]); _escVistos[k] = URL.createObjectURL(file); }
+function escVer(k) { if (_escVistos[k]) window.open(_escVistos[k], '_blank'); }
+function _escOjo(k) { return _escVistos[k] ? `<span class="ctl cambia esc" title="Ver el archivo que se acaba de mandar" onclick="event.stopPropagation();escVer('${k}')">${_ICO.ojo}</span>` : ''; }
 // estado de un documento sin firmar + 🖨 escanear + ⬆ adjuntar
 function _escChip(tipo, x, chip) {
   const e = x.escaneo || {};
-  if (e.path) return `<span class="ctl azul" title="Archivo firmado enviado${e.por ? ' por ' + escHtml(String(e.por).split('@')[0]) : ''}: el sistema le está leyendo el QR. En unos minutos figura como firmado (si la firma anterior se rechazó recién, puede tardar una hora).">${_ICO.reloj}</span>`;
+  if (e.path) return `<span class="ctl azul" title="Archivo firmado enviado${e.por ? ' por ' + escHtml(String(e.por).split('@')[0]) : ''}: el sistema le está leyendo el QR. En unos minutos figura como firmado (si la firma anterior se rechazó recién, puede tardar una hora). La lista se actualiza sola.">${_ICO.reloj}</span>` + _escOjo(tipo + '-' + x.id);
   if (e.error) chip = `<span class="ctl rojo" title="${escHtml('El archivo no sirvió: ' + e.error)}">${_ICO.alerta}</span>`;
   const ico = _escIcono(tipo, x.id, 'Escanear el documento ya firmado: se manda solo y en unos minutos figura como firmado (la hoja va boca abajo)');
   if (_escPide && _escPide.tipo === tipo && _escPide.id === x.id) return chip + ico;
@@ -2436,8 +2444,9 @@ async function _escSubir(cli, tipo, id, file) {
   if (error) throw new Error(error.message || 'No se pudo anotar el archivo');
   const x = tes ? _tesoreria.find(t => t.id === id) : tipo === 'vacaciones' ? _vacaciones.find(v => v.id === id)
     : _recibos.find(r => r.id === id && !!r.esSac === (tipo === 'sac'));
-  if (x) x.escaneo = { path };
-  toast('✓ Archivo enviado: en unos minutos figura como firmado');
+  if (x) x.escaneo = { path, at: new Date().toISOString() };
+  _escGuardarVista(tipo + '-' + id, file);
+  toast('✓ Archivo enviado: en unos minutos figura como firmado. Tocá el ojo para ver cómo salió');
 }
 async function _escSubirPila(cli, caras, file) {
   if (file.size > 15 * 1024 * 1024) throw new Error('La pila es muy grande. Escaneala en dos partes.');
@@ -2446,6 +2455,7 @@ async function _escSubirPila(cli, caras, file) {
   if (eUp) throw new Error('No se pudo subir el archivo: ' + eUp.message);
   const { error } = await cli.rpc('doc_escaneo_lote_subir', { p_path: path });
   if (error) throw new Error(error.message || 'No se pudo anotar el archivo');
+  _escGuardarVista('pila', file);
   toast('✓ Pila enviada: en unos minutos cada hoja queda en su documento');
   _escPilas();
 }
@@ -2455,12 +2465,52 @@ async function _escPilas() {
   if (!el || MODO_LOCAL) return;
   const { data, error } = await sb.rpc('doc_escaneo_lotes');
   if (error) { console.warn('[pilas]', error.message); return; }
+  _escPilasVan = (data || []).filter(l => l.estado === 'pendiente');
   el.innerHTML = (data || []).map(l => {
     const de = `Pila escaneada por ${escHtml(String(l.por).split('@')[0])} el ${new Date(l.at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
-    return l.estado === 'pendiente' ? `<div class="esc-pila">${_ICO.reloj}<span>${de}: el sistema está repartiendo las hojas. Tocá recargar en unos minutos.</span></div>`
+    return l.estado === 'pendiente' ? `<div class="esc-pila">${_ICO.reloj}<span>${de}: el sistema está repartiendo las hojas. La lista se actualiza sola en unos minutos.</span>${_escVistos.pila ? `<button type="button" onclick="escVer('pila')">Ver el escaneo</button>` : ''}</div>`
       : `<div class="esc-pila mal">${_ICO.alerta}<span><b>${de}</b> · ${/^Hoja /.test(l.error || '') ? 'Hojas que no se guardaron: ' + escHtml(l.error) + ' Las demás van a su documento.' : 'No se guardó ninguna hoja: ' + escHtml(l.error || '')}</span><button type="button" onclick="escPilaVista(${l.id})">Listo</button></div>`;
   }).join('');
 }
+// mientras haya algo en camino, cada 30 s se fija si ya quedó firmado y cambia solo esas filas (no toca filtros ni recarga)
+let _escPilasVan = [], _escMirando = false;
+const _escReciente = e => e && e.at && Date.now() - new Date(e.at).getTime() < 40 * 60000;
+async function _escRefrescar() {
+  if (_escMirando || document.hidden || _escPide || document.querySelector('.esc-menu')) return;
+  const va = x => x.escaneo && x.escaneo.path && _escReciente(x.escaneo);
+  const pila = _escPilasVan.some(_escReciente);
+  if (!pila && ![..._recibos, ..._vacaciones, ..._tesoreria].some(va)) return;
+  _escMirando = true;
+  try {
+    const nuevos = [];
+    const mirar = async (cli, tipo, filas, tabla, campo, ruta, fila) => {   // campo/ruta: columnas de la base · fila: cómo se llaman en la lista
+      const m = new Map(filas.filter(x => !x[fila[0]] && (pila || va(x))).map(x => [x.id, x]));
+      if (!cli || !m.size) return;
+      const { data, error } = await cli.from(tabla).select(`id, ${campo}, ${ruta}`).in('id', [...m.keys()]).not(campo, 'is', null);
+      if (error) throw error;
+      (data || []).forEach(d => { const x = m.get(d.id); x[fila[0]] = d[campo]; x[fila[1]] = d[ruta]; x.escaneo = null; nuevos.push(tipo); });
+    };
+    const liq = ['pdf_firmado_at', 'pdf_url_firmado'], rec = _recibos.length ? _sbRec() : null;
+    await mirar(rec, 'recibo', _recibos.filter(r => !r.esSac), 'rrhh_liquidacion', ...liq, liq);
+    await mirar(rec, 'sac', _recibos.filter(r => r.esSac), 'rrhh_liquidacion', 'sac_pdf_firmado_at', 'sac_pdf_firmado_path', liq);
+    const vac = ['documento_firmado_at', 'documento_firmado_path'], tes = ['firmado_at', 'pdf_path'];
+    await mirar(sb, 'vacaciones', _vacaciones, 'rrhh_vacaciones_movimientos', ...vac, vac);
+    await mirar(sb, 'tesoreria', _tesoreria, 'tesoreria_movimientos', ...tes, tes);
+    // los que no sirvieron: ⚠ con el motivo
+    let mal = 0;
+    const falla = (x, e) => { x.escaneo = { error: e }; mal++; };
+    if (_vacaciones.some(va)) { const { data } = await sb.rpc('doc_escaneos_ver', { p_tipos: ['vacaciones'] }); (data || []).filter(v => v.estado === 'error').forEach(v => _vacaciones.filter(x => x.id === v.ref_id && va(x)).forEach(x => falla(x, v.error))); }
+    if (rec && _recibos.some(va)) { const { data } = await rec.rpc('doc_escaneos_ver', { p_tipos: ['recibo', 'sac'] }); (data || []).filter(v => v.estado === 'error').forEach(v => _recibos.filter(x => x.id === v.ref_id && !!x.esSac === (v.tipo === 'sac') && va(x)).forEach(x => falla(x, v.error))); }
+    const tv = _tesoreria.filter(va);
+    if (tv.length) { const { data } = await sb.from('tesoreria_movimientos').select('id, escaneo:extra->firmado_escaneo').in('id', tv.map(x => x.id)); (data || []).filter(d => d.escaneo && d.escaneo.error).forEach(d => falla(tv.find(x => x.id === d.id), d.escaneo.error)); }
+    if (pila) await _escPilas();
+    if (nuevos.length || mal) _escPintar();
+    if (nuevos.length) toast(nuevos.length === 1 ? '✓ El documento escaneado ya figura firmado' : `✓ ${nuevos.length} documentos ya figuran firmados`);
+    if (mal) toast('Un escaneo no sirvió: mirá el motivo en el ⚠ rojo de la fila', 'error');
+  } catch (e) { console.warn('[escaneos] no se pudo actualizar', e); }
+  finally { _escMirando = false; }
+}
+setInterval(_escRefrescar, 30000);
 async function escPilaVista(id) {
   if (_soloMirar()) return;
   const { error } = await sb.rpc('doc_escaneo_lote_visto', { p_id: id });
@@ -2728,7 +2778,7 @@ window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
   }, true);
 })();
 </script>
-<script src="manual.js?v=48"></script>
+<script src="manual.js?v=49"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

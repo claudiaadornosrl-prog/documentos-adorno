@@ -3,7 +3,7 @@
 // Estrategia: network-first (siempre intentar última versión)
 // ═══════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'docs-v100-escanear-pila';   // (28-dic) escanear: 1 o 2 caras, un solo PDF o Múltiple (pila repartida por QR) + manual v48
+const CACHE_VERSION = 'docs-v101-ver-escaneo';   // (28-dic) ojo para ver lo recién escaneado + la lista se actualiza sola + manual v49
 const CACHE_ASSETS = [
   'fonts/URWGothic-Book.ttf',
   './',
