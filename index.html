@@ -683,6 +683,8 @@ window.ADORNO_SSO = (function () {
   /* (25-nov, JP) «Cambiar PDF» al lado del clip: gris tenue, azul al pasar el mouse */
   /* (28-dic) escanear: girito mientras trabaja y menú «1 cara / 2 caras» */
   .ctl.cambia.esc { color: #b45309; } .ctl.cambia.esc:hover { color: #78350f; background: #fef3c7; }
+  .esc-pila { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 10px 16px; border-radius: 16px; background: #dbeafe; color: #1e3a8a; font-size: 13.5px; } .esc-pila.mal { background: #fee2e2; color: #7f1d1d; }
+  .esc-pila span { flex: 1; } .esc-pila button { border: 1px solid currentColor; background: #fff; color: inherit; border-radius: 999px; padding: 5px 14px; font: inherit; cursor: pointer; }
   .ctl.cambia.esc-sin { color: #64748b; }
   .esc-menu.txt { flex-direction: column; align-items: flex-start; border-radius: 16px; padding: 14px 16px; width: 340px; font-weight: 400; line-height: 1.45; } .esc-menu.txt div { display: flex; gap: 8px; }
   .ctl.esc-va { color: var(--primary); } .ctl.esc-va .ico { animation: escgira 1.2s linear infinite; }
@@ -765,6 +767,7 @@ window.ADORNO_SSO = (function () {
   <script src="/hub/banner.js?v=10"></script>
 
   <main>
+    <div id="esc-pilas"></div>
     <!-- ─── Recibos ─── -->
     <section id="content-recibos" class="tab-content active">
       <div class="filters">
@@ -1662,6 +1665,7 @@ async function cargarVacaciones() {
   await _escTraer(sb, ['vacaciones'], v => _vacaciones.filter(x => x.id === v.ref_id));
   populateFiltros('vac', _vacaciones.map(v => v.fecha_desde));
   renderVacaciones();
+  _escPilas();
 }
 
 async function cargarTesoreria() {
@@ -2340,10 +2344,25 @@ async function escAbrir(btn, tipo, id) {
   _escCerrarMenu();
   if (_soloMirar()) return;
   if (_escPide) { toast('Esperá a que termine el escaneo anterior', 'error'); return; }
-  if (tipo !== 'respaldo') { escEscanear(tipo, id, 1); return; }   // lo que se firma es una hoja: escanea directo
-  const b = btn.getBoundingClientRect(), m = document.createElement('div');
-  m.className = 'esc-menu';
-  m.innerHTML = `Escanear: <button type="button" onclick="_escCerrarMenu();escEscanear('respaldo', ${id}, 1)">1 cara</button><button type="button" onclick="_escCerrarMenu();escEscanear('respaldo', ${id}, 2)">2 caras</button><button type="button" class="no" onclick="_escCerrarMenu()">Cerrar</button>`;
+  _escMenu(btn.getBoundingClientRect(), tipo, id, 0);
+}
+// (28-dic, JP: «no me preguntó si era una cara, 2 caras, ni si era un solo PDF o múltiple») los mismos dos pasos de Clientes ›
+// Correo. «Múltiple» acá es una pila: cada hoja va al documento de su QR. Facturas y depósitos llevan UN archivo: no se ofrece.
+function _escMenu(b, tipo, id, caras) {
+  _escCerrarMenu();
+  const m = document.createElement('div'); m.className = 'esc-menu';
+  const bot = (txt, fn, cls, tit) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = txt; if (cls) x.className = cls; if (tit) x.title = tit; x.onclick = ev => { ev.stopPropagation(); fn(); }; m.appendChild(x); };
+  const ir = multi => { _escCerrarMenu(); escEscanear(tipo, id, caras, multi); };
+  if (!caras) {
+    m.append('Escanear:');
+    [1, 2].forEach(n => bot(n === 1 ? '1 cara' : '2 caras', () => { if (tipo === 'respaldo') { _escCerrarMenu(); escEscanear(tipo, id, n); } else _escMenu(b, tipo, id, n); }));
+    bot('Cerrar', _escCerrarMenu, 'no');
+  } else {
+    m.append((caras === 2 ? '2 caras' : '1 cara') + ' · ¿cómo lo guardo?');
+    bot('Un solo PDF', () => ir(false), '', 'Todo lo que haya en el escáner es ESTE documento');
+    if (!MODO_LOCAL) bot('Múltiple', () => ir(true), '', 'Una pila de documentos firmados: cada hoja va sola a su documento, por el código QR');
+    bot('Volver', () => _escMenu(b, tipo, id, 0), 'no');
+  }
   _escUbicar(m, b);
 }
 function _escUbicar(m, b) {
@@ -2373,18 +2392,19 @@ async function escConectar() {
     toast('🖨️ Escáner conectado: ya podés escanear desde la impresora de cada fila');
   } catch (e) { if (!e || e.name !== 'AbortError') toast('No se pudo conectar la carpeta: ' + (e && e.message || e), 'error'); }
 }
-async function escEscanear(tipo, id, caras) {
+async function escEscanear(tipo, id, caras, multi) {
   if (_escPide) return;
   _escPide = { tipo, id };
   try {
     const op = { mode: 'readwrite' };   // primero el permiso de la carpeta: el navegador lo pide solo con el toque recién hecho
     if ((await _escDir.queryPermission(op)) !== 'granted' && (await _escDir.requestPermission(op)) !== 'granted') throw new Error('Para escanear hay que tocar «Permitir» en el cartel del navegador');
     const cli = await _escCli(tipo); if (!cli) return;
-    if (tipo !== 'respaldo' && !(await _registrarQuien(_escFn[tipo], _detalleDoc(tipo, id, 'escanear el documento firmado')))) return;
+    if (tipo !== 'respaldo' && !(await _registrarQuien(_escFn[tipo], multi ? { accion: 'escanear una pila de documentos firmados' } : _detalleDoc(tipo, id, 'escanear el documento firmado')))) return;
     _escPintar(tipo);
     toast('🖨️ Escaneando…');
     const file = await _escPedir(caras);
     if (tipo === 'respaldo') await docCambiarPdf(id, file);
+    else if (multi) await _escSubirPila(cli, caras, file);
     else await _escSubir(cli, tipo, id, file);
   } catch (e) {
     console.warn('[escáner]', e);
@@ -2418,6 +2438,34 @@ async function _escSubir(cli, tipo, id, file) {
     : _recibos.find(r => r.id === id && !!r.esSac === (tipo === 'sac'));
   if (x) x.escaneo = { path };
   toast('✓ Archivo enviado: en unos minutos figura como firmado');
+}
+async function _escSubirPila(cli, caras, file) {
+  if (file.size > 15 * 1024 * 1024) throw new Error('La pila es muy grande. Escaneala en dos partes.');
+  const path = `lote/${caras}-${Date.now()}.pdf`;
+  const { error: eUp } = await cli.storage.from('doc-escaneos').upload(path, file, { contentType: 'application/pdf', upsert: false });
+  if (eUp) throw new Error('No se pudo subir el archivo: ' + eUp.message);
+  const { error } = await cli.rpc('doc_escaneo_lote_subir', { p_path: path });
+  if (error) throw new Error(error.message || 'No se pudo anotar el archivo');
+  toast('✓ Pila enviada: en unos minutos cada hoja queda en su documento');
+  _escPilas();
+}
+// aviso arriba de la lista: pilas en camino y hojas que no encontraron su documento
+async function _escPilas() {
+  const el = document.getElementById('esc-pilas');
+  if (!el || MODO_LOCAL) return;
+  const { data, error } = await sb.rpc('doc_escaneo_lotes');
+  if (error) { console.warn('[pilas]', error.message); return; }
+  el.innerHTML = (data || []).map(l => {
+    const de = `Pila escaneada por ${escHtml(String(l.por).split('@')[0])} el ${new Date(l.at).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+    return l.estado === 'pendiente' ? `<div class="esc-pila">${_ICO.reloj}<span>${de}: el sistema está repartiendo las hojas. Tocá recargar en unos minutos.</span></div>`
+      : `<div class="esc-pila mal">${_ICO.alerta}<span><b>${de}</b> · ${/^Hoja /.test(l.error || '') ? 'Hojas que no se guardaron: ' + escHtml(l.error) + ' Las demás van a su documento.' : 'No se guardó ninguna hoja: ' + escHtml(l.error || '')}</span><button type="button" onclick="escPilaVista(${l.id})">Listo</button></div>`;
+  }).join('');
+}
+async function escPilaVista(id) {
+  if (_soloMirar()) return;
+  const { error } = await sb.rpc('doc_escaneo_lote_visto', { p_id: id });
+  if (error) { toast('No se pudo sacar el aviso: ' + error.message, 'error'); return; }
+  _escPilas();
 }
 async function _escArchivo(n) { try { return await (await _escDir.getFileHandle(n)).getFile(); } catch (_) { return null; } }
 async function _escEscribir(n, txt) { const w = await (await _escDir.getFileHandle(n, { create: true })).createWritable(); await w.write(txt); await w.close(); }
@@ -2680,7 +2728,7 @@ window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
   }, true);
 })();
 </script>
-<script src="manual.js?v=47"></script>
+<script src="manual.js?v=48"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 // Estrategia: network-first (siempre intentar última versión)
 // ═══════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'docs-v99-conectar-escaner';   // (28-dic) la impresora se ve siempre; si falta conectar el escáner, se conecta desde Documentos + manual v47
+const CACHE_VERSION = 'docs-v100-escanear-pila';   // (28-dic) escanear: 1 o 2 caras, un solo PDF o Múltiple (pila repartida por QR) + manual v48
 const CACHE_ASSETS = [
   'fonts/URWGothic-Book.ttf',
   './',
