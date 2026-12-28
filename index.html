@@ -547,14 +547,14 @@ window.ADORNO_SSO = (function () {
     display: block; margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em;
   }
   .login-card input {
-    width: 100%; padding: 12px; border: 1px solid var(--border);
-    border-radius: 8px; font-size: 15px;
+    width: 100%; padding: 12px 18px; border: 1px solid var(--border);
+    border-radius: 999px; font: inherit; font-size: 15px; box-sizing: border-box;
   }
   .login-card input:focus { outline: none; border-color: var(--primary); }
   .login-card button {
     width: 100%; margin-top: 18px; padding: 12px;
     background: var(--primary); color: white; border: none;
-    border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer;
+    border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
   }
   .login-card button:hover { background: var(--primary-dark); }
   .login-card button:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -607,17 +607,24 @@ window.ADORNO_SSO = (function () {
   main { padding: 20px; max-width: 1400px; margin: 0 auto; }
   /* (13-oct, JP) filtros compactos en un solo renglón */
   .filters {
-    background: white; border: 1px solid var(--border); border-radius: 10px;
-    padding: 6px 10px; margin-bottom: 12px;
+    background: white; border: 1px solid var(--border); border-radius: 24px;
+    padding: 7px 14px; margin-bottom: 12px;
     display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
   }
   .filters::-webkit-scrollbar { display: none; }
   .filters label { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; margin-left: 4px; }
   .filters select, .filters input {
-    border: 1px solid var(--border); border-radius: 6px;
-    padding: 4px 6px; font-size: 13px; background: white; max-width: 180px;
+    border: 1px solid var(--border); border-radius: 999px; height: 32px; box-sizing: border-box;
+    padding: 0 14px; font: inherit; font-size: 13px; color: var(--text); background-color: white; max-width: 200px;
   }
-  .filters input[type=search] { min-width: 120px !important; width: 140px; padding: 4px 8px !important; flex: 1; }
+  /* (28-dic-2026, JP) casillas en pastilla y con la letra del sistema; la flechita se dibuja acá para que no quede pegada al borde */
+  .filters select {
+    -webkit-appearance: none; appearance: none; padding-right: 30px; cursor: pointer; text-overflow: ellipsis;
+    background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 11px center / 13px;
+  }
+  .filters select:focus, .filters input:focus { outline: none; border-color: var(--primary); }
+  .filters input::placeholder { color: var(--muted); opacity: 1; }
+  .filters input[type=search] { min-width: 170px; width: 190px; max-width: 280px; flex: 0 1 auto; }
   .filters .stat {
     margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; padding-left: 8px;
   }
@@ -782,7 +789,6 @@ window.ADORNO_SSO = (function () {
           <option value="pendiente">⏳ Sin firma</option>
         </select>
         <input type="search" id="rec-buscar" placeholder="🔎 Buscar…"
-          style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;min-width:170px;"
           oninput="docBuscar('rec', this.value, renderRecibos)">
         <div class="stat" id="rec-stat"></div>
       </div>
@@ -803,7 +809,6 @@ window.ADORNO_SSO = (function () {
           <option value="pendiente">⏳ Sin firma</option>
         </select>
         <input type="search" id="vac-buscar" placeholder="🔎 Buscar…"
-          style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;min-width:170px;"
           oninput="docBuscar('vac', this.value, renderVacaciones)">
         <div class="stat" id="vac-stat"></div>
       </div>
@@ -824,7 +829,6 @@ window.ADORNO_SSO = (function () {
           <option value="pendiente">⏳ Sin firma</option>
         </select>
         <input type="search" id="tes-buscar" placeholder="🔎 Buscar…"
-          style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;min-width:170px;"
           oninput="docBuscar('tes', this.value, renderTesoreria)">
         <div class="stat" id="tes-stat"></div>
       </div>
@@ -846,7 +850,6 @@ window.ADORNO_SSO = (function () {
           <option value="observado">⚠ Observadas</option>
         </select>
         <input type="search" id="fac-buscar" placeholder="🔎 Buscar…"
-          style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;min-width:170px;"
           oninput="docBuscar('fac', this.value, renderFacturas)">
         <div class="stat" id="fac-stat"></div>
       </div>
@@ -867,7 +870,6 @@ window.ADORNO_SSO = (function () {
           <option value="observado">⚠ Observadas</option>
         </select>
         <input type="search" id="dep-buscar" placeholder="🔎 Buscar…"
-          style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;min-width:170px;"
           oninput="docBuscar('dep', this.value, renderDepositos)">
         <div class="stat" id="dep-stat"></div>
       </div>

@@ -3,7 +3,7 @@
 // Estrategia: network-first (siempre intentar última versión)
 // ═══════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'docs-v102-imprimir-hoja';   // (28-dic) abrir el recibo/SAC/vacaciones para imprimir y firmar + manual v50
+const CACHE_VERSION = 'docs-v103-casillas-pastilla';   // (28-dic) filtros e ingreso en pastilla y con la letra del sistema
 const CACHE_ASSETS = [
   'fonts/URWGothic-Book.ttf',
   './',
