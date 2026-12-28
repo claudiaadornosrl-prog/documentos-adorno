@@ -119,7 +119,7 @@ function _manualSecciones() {
       icon: '🖨️', titulo: 'Escanear un documento',
       desc: 'El mismo botón de escanear de Clientes y Tesorería, en todos los apartados de Documentos.',
       pasos: [
-        'La impresora aparece solo en las computadoras que ya tienen el escáner conectado (se conecta una vez, desde Clientes › Correo, tocando la impresora). Si no la ves, usá ⬆ para adjuntar el PDF.',
+        'Impresora marrón: esta computadora tiene el escáner conectado, se puede escanear. Impresora gris: falta conectarlo. Tocala, elegí «Elegir la carpeta» y buscá la carpeta «escaneos mail» (la misma de Clientes › Correo); se hace una sola vez y queda para Clientes, Tesorería y Documentos. Si la computadora no tiene esa carpeta, usá ⬆ para adjuntar el PDF. En el celular la impresora no aparece.',
         'Prendé el escáner, poné la hoja boca abajo y tocá la impresora de la fila del documento. Si el navegador pregunta por la carpeta, tocá «Permitir».',
         'Recibos de sueldo, SAC, vacaciones y recibos de Tesorería: se escanea 1 cara y se manda solo. La fila queda con un reloj azul mientras el sistema lee el código QR, y en unos 10 minutos figura firmada (tocá recargar para verlo). El PDF queda en el OneDrive en el mismo lugar que los que llegan por mail.',
         'El QR tiene que ser el de ESA fila: si la hoja es de otro documento o el QR no se lee, no se marca nada y aparece un ⚠ rojo; al pasar el mouse dice el motivo. Se vuelve a escanear y listo.',

@@ -3,7 +3,7 @@
 // Estrategia: network-first (siempre intentar última versión)
 // ═══════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'docs-v98-escanear';   // (28-dic) botón Escanear en todos los apartados + adjuntar el firmado + manual v46
+const CACHE_VERSION = 'docs-v99-conectar-escaner';   // (28-dic) la impresora se ve siempre; si falta conectar el escáner, se conecta desde Documentos + manual v47
 const CACHE_ASSETS = [
   'fonts/URWGothic-Book.ttf',
   './',

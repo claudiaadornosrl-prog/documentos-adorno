@@ -683,6 +683,8 @@ window.ADORNO_SSO = (function () {
   /* (25-nov, JP) «Cambiar PDF» al lado del clip: gris tenue, azul al pasar el mouse */
   /* (28-dic) escanear: girito mientras trabaja y menú «1 cara / 2 caras» */
   .ctl.cambia.esc { color: #b45309; } .ctl.cambia.esc:hover { color: #78350f; background: #fef3c7; }
+  .ctl.cambia.esc-sin { color: #64748b; }
+  .esc-menu.txt { flex-direction: column; align-items: flex-start; border-radius: 16px; padding: 14px 16px; width: 340px; font-weight: 400; line-height: 1.45; } .esc-menu.txt div { display: flex; gap: 8px; }
   .ctl.esc-va { color: var(--primary); } .ctl.esc-va .ico { animation: escgira 1.2s linear infinite; }
   @keyframes escgira { to { transform: rotate(360deg); } }
   .esc-menu { position: fixed; z-index: 9000; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #f59e0b; border-radius: 999px; padding: 7px 12px; box-shadow: 0 8px 24px rgba(15,23,42,.18); font-size: 13px; font-weight: 600; color: #1f2937; }
@@ -2295,8 +2297,9 @@ const _escPre = { recibo: ['rec'], sac: ['rec'], vacaciones: ['vac'], tesoreria:
 function _escPintar(tipo) {
   (tipo ? _escPre[tipo] : _cuentas.length ? ['rec', 'vac', 'tes', 'fac', 'dep'] : []).forEach(p => (_DOC_RENDERS[p] || (() => {}))());
 }
+function _escDb() { return new Promise((ok, mal) => { const r = indexedDB.open('crm_cor_escaner', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }); }
 async function _escLeerDir() {
-  const db = await new Promise((ok, mal) => { const r = indexedDB.open('crm_cor_escaner', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+  const db = await _escDb();
   try { return await new Promise(ok => { const q = db.transaction('kv').objectStore('kv').get('dir'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } finally { db.close(); }
 }
 if (ESC_OK) _escLeerDir().then(h => { if (h) { _escDir = h; _escPintar(); } }).catch(e => console.warn('[escáner]', e));
@@ -2307,10 +2310,12 @@ async function _escTraer(cli, tipos, filasDe) {
   if (error) { console.warn('[escaneos]', error.message); return; }
   (data || []).forEach(v => filasDe(v).forEach(x => { x.escaneo = { path: v.estado === 'pendiente' ? 1 : null, error: v.error, por: v.por, at: v.at }; }));
 }
-// ícono 🖨 (solo si esta computadora tiene el escáner conectado)
+// ícono 🖨. (28-dic, JP: «sigo sin ver el botón») Si este navegador no tiene la carpeta del escáner conectada, sale gris y al tocarlo
+// explica cómo conectarla. En celulares y navegadores que no pueden usar carpetas no sale.
 function _escIcono(tipo, id, titulo) {
   if (_escPide && _escPide.tipo === tipo && _escPide.id === id) return `<span class="ctl esc-va" title="Trabajando con el archivo…" onclick="event.stopPropagation()">${_ICO.girar}</span>`;
-  if (!_escDir) return '';
+  if (!ESC_OK) return '';
+  if (!_escDir) return `<span class="ctl cambia esc-sin" title="Escanear: en esta computadora todavía no está conectado el escáner. Tocá para conectarlo." onclick="event.stopPropagation();escSinConectar(this)">${_ICO.impresora}</span>`;
   return `<span class="ctl cambia esc" title="${escHtml(titulo)}" onclick="event.stopPropagation();escAbrir(this, '${tipo}', ${id})">${_ICO.impresora}</span>`;
 }
 // estado de un documento sin firmar + 🖨 escanear + ⬆ adjuntar
@@ -2339,9 +2344,34 @@ async function escAbrir(btn, tipo, id) {
   const b = btn.getBoundingClientRect(), m = document.createElement('div');
   m.className = 'esc-menu';
   m.innerHTML = `Escanear: <button type="button" onclick="_escCerrarMenu();escEscanear('respaldo', ${id}, 1)">1 cara</button><button type="button" onclick="_escCerrarMenu();escEscanear('respaldo', ${id}, 2)">2 caras</button><button type="button" class="no" onclick="_escCerrarMenu()">Cerrar</button>`;
+  _escUbicar(m, b);
+}
+function _escUbicar(m, b) {
   document.body.appendChild(m);
   m.style.left = Math.max(8, Math.min(b.left - 60, innerWidth - m.offsetWidth - 8)) + 'px';
   m.style.top = (b.bottom + m.offsetHeight + 10 > innerHeight ? b.top - m.offsetHeight - 6 : b.bottom + 6) + 'px';
+}
+function escSinConectar(btn) {
+  _escCerrarMenu();
+  if (_soloMirar()) return;
+  const m = document.createElement('div');
+  m.className = 'esc-menu txt';
+  m.innerHTML = `<b>Conectar el escáner en esta computadora</b><span>Se hace una sola vez. Elegí la carpeta <b>escaneos mail</b>, la misma que usa Clientes › Correo. Si esta computadora no tiene esa carpeta, no puede escanear: adjuntá el PDF con la flechita ⬆.</span><div><button type="button" onclick="escConectar()">Elegir la carpeta</button><button type="button" class="no" onclick="_escCerrarMenu()">Cerrar</button></div>`;
+  _escUbicar(m, btn.getBoundingClientRect());
+}
+async function escConectar() {
+  _escCerrarMenu();
+  try {
+    const h = await window.showDirectoryPicker({ id: 'crm-escaner', mode: 'readwrite' });
+    // el programita del escáner toca «escanear.vivo» a cada rato: si falta o es viejo, no es la carpeta o no está andando
+    try { if (Date.now() - (await (await h.getFileHandle('escanear.vivo')).getFile()).lastModified > 90000) throw 0; }
+    catch (_) { toast('En «' + h.name + '» no está funcionando el programa del escáner. Fijate que sea la carpeta «escaneos mail» y que la computadora del escáner esté prendida.', 'error'); return; }
+    const db = await _escDb();   // el mismo lugar que usan Clientes y Tesorería: queda conectado para los tres
+    await new Promise((ok, mal) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(h, 'dir'); t.oncomplete = ok; t.onerror = () => mal(t.error); });
+    db.close();
+    _escDir = h; _escPintar();
+    toast('🖨️ Escáner conectado: ya podés escanear desde la impresora de cada fila');
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('No se pudo conectar la carpeta: ' + (e && e.message || e), 'error'); }
 }
 async function escEscanear(tipo, id, caras) {
   if (_escPide) return;
@@ -2650,7 +2680,7 @@ window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
   }, true);
 })();
 </script>
-<script src="manual.js?v=46"></script>
+<script src="manual.js?v=47"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
