@@ -3,7 +3,7 @@
 // Estrategia: network-first (siempre intentar última versión)
 // ═══════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'docs-v101-ver-escaneo';   // (28-dic) ojo para ver lo recién escaneado + la lista se actualiza sola + manual v49
+const CACHE_VERSION = 'docs-v102-imprimir-hoja';   // (28-dic) abrir el recibo/SAC/vacaciones para imprimir y firmar + manual v50
 const CACHE_ASSETS = [
   'fonts/URWGothic-Book.ttf',
   './',
@@ -38,6 +38,7 @@ self.addEventListener('fetch', event => {
 
   // Saltar Supabase / CDN
   if (
+    url.pathname.includes('/rrhh-adorno/') ||   // el generador de PDF de Colaboradores: siempre el último, no el guardado
     url.hostname.includes('supabase.co') ||
     url.hostname.includes('jsdelivr.net') ||
     url.hostname.includes('cdnjs.cloudflare.com') ||

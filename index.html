@@ -1493,6 +1493,7 @@ const _ICO = {
   impresora: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
   girar: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>',
   ojo: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  hoja: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
   subir: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
 };
 // (13-oct, JP) solo el ícono; el significado aparece al pasar el mouse
@@ -2330,14 +2331,88 @@ const _escVistos = {};
 function _escGuardarVista(k, file) { if (_escVistos[k]) URL.revokeObjectURL(_escVistos[k]); _escVistos[k] = URL.createObjectURL(file); }
 function escVer(k) { if (_escVistos[k]) window.open(_escVistos[k], '_blank'); }
 function _escOjo(k) { return _escVistos[k] ? `<span class="ctl cambia esc" title="Ver el archivo que se acaba de mandar" onclick="event.stopPropagation();escVer('${k}')">${_ICO.ojo}</span>` : ''; }
-// estado de un documento sin firmar + 🖨 escanear + ⬆ adjuntar
+// ── (28-dic-2026, JP: «quiero un botoncito acá para que me levante ese PDF, así lo imprimo y ya lo escaneo de acá»)
+//   Hoja para firmar de recibos, SAC y vacaciones. La arma el MISMO programa de Colaboradores (recibos-pdf.js y
+//   vacaciones-pdf.js, leídos en el momento de /rrhh-adorno/), así sale idéntica y con el mismo QR. Se corre aislado:
+//   recibe su propio `sb` (el del candado en los recibos) y no pisa nada de esta página. No guarda nada en la base.
+const _HOJA_LIBS = [
+  ['jspdf', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk'],
+  ['qrcode', 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js', 'sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1'],
+];
+let _hojaCodigo = null, _hojaVa = false;
+function _hojaLib([global, src, integrity]) {
+  if (window[global]) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = src; s.integrity = integrity; s.crossOrigin = 'anonymous';
+    s.onload = () => window[global] ? ok() : mal(new Error('no cargó ' + global));
+    s.onerror = () => { s.remove(); mal(new Error('no se pudo bajar una parte del programa, revisá internet')); };
+    document.head.appendChild(s);
+  });
+}
+async function _hojaTraer() {
+  await Promise.all(_HOJA_LIBS.map(_hojaLib));
+  if (_hojaCodigo) return _hojaCodigo;
+  const partes = await Promise.all(['recibos-pdf.js', 'vacaciones-pdf.js'].map(async f => {
+    const r = await fetch('../rrhh-adorno/' + f, { cache: 'no-cache' });
+    if (!r.ok) throw new Error('no se encontró ' + f + ' de Colaboradores');
+    return r.text();
+  }));
+  return (_hojaCodigo = partes.join('\n;\n'));
+}
+async function _hojaArmar(tipo, id) {
+  const cli = tipo === 'vacaciones' ? sb : _sbRec();
+  if (!cli) throw new Error('abrí primero el candado de los recibos');
+  // Con permiso para ver la lista pero no el detalle, saldría un recibo SIN conceptos o una notificación con otro año: mejor no imprimir.
+  if (tipo === 'vacaciones') {
+    const { data, error } = await cli.from('rrhh_vacaciones_movimientos').select('vacaciones_id, saldo:rrhh_vacaciones(id)').eq('id', id).single();
+    if (error) throw error;
+    if (data.vacaciones_id && !data.saldo) throw new Error('tu usuario no puede ver el saldo de vacaciones. Pedile a administración que la imprima');
+  } else {
+    const { data, error } = await cli.from(tipo === 'sac' ? 'rrhh_liquidacion_sac_concepto' : 'rrhh_liquidacion_concepto').select('id').eq('liquidacion_id', id).limit(1);
+    if (error) throw error;
+    if (!data || !data.length) throw new Error('tu usuario no puede ver el detalle de este recibo, o el recibo no tiene conceptos cargados');
+  }
+  const codigo = await _hojaTraer();
+  let salida = null, motivo = '';
+  const Doc = function (o) { const d = new window.jspdf.jsPDF(o); d.save = n => { salida = d; d.__fileName = n; return d; }; return d; };   // en vez de bajarlo, lo agarramos
+  const ventana = { jspdf: { jsPDF: Doc }, matchMedia: q => window.matchMedia(q) };
+  const aviso = (m, k) => { if (k === 'error') motivo = m; };
+  const traer = (u, o) => fetch(String(u).replace(/^\.\//, '../rrhh-adorno/'), o);
+  const gen = new Function('sb', 'toast', 'window', 'fetch', codigo + '\n;return { generarPDFRecibo, generarNotificacionVacaciones };')(cli, aviso, ventana, traer);
+  if (tipo === 'vacaciones') await gen.generarNotificacionVacaciones(id);
+  else salida = await gen.generarPDFRecibo(id, { autoSave: false, esSAC: tipo === 'sac' });
+  if (!salida) throw new Error(motivo || 'no salió el PDF');
+  return salida;
+}
+async function hojaImprimir(tipo, id) {
+  if (_hojaVa) return;
+  _hojaVa = true;
+  const celu = window.matchMedia('(pointer: coarse)').matches;
+  const w = celu ? null : window.open('', '_blank');   // se abre en el click: después el navegador la bloquea
+  try {
+    if (w) w.document.write('<title>Documento para firmar</title><p style="font:16px sans-serif;padding:30px">Armando el documento…</p>');
+    const doc = await _hojaArmar(tipo, id);
+    if (w && !w.closed) { doc.autoPrint(); w.location.href = URL.createObjectURL(doc.output('blob')); }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(doc.output('blob')); a.download = doc.__fileName || 'documento.pdf'; a.click(); toast('✓ PDF descargado: abrilo para imprimirlo'); }
+  } catch (e) {
+    if (w && !w.closed) w.close();
+    console.warn('[hoja]', e);
+    toast('No se pudo armar el documento: ' + (e.message || e), 'error');
+  } finally { _hojaVa = false; }
+}
+function _hojaIcono(tipo, id) {
+  if (!['recibo', 'sac', 'vacaciones'].includes(tipo)) return '';
+  return `<span class="ctl cambia esc" title="Abrir el documento para imprimirlo y firmarlo" onclick="event.stopPropagation();hojaImprimir('${tipo}', ${id})">${_ICO.hoja}</span>`;
+}
+// estado de un documento sin firmar + 📄 abrir para imprimir + 🖨 escanear + ⬆ adjuntar
 function _escChip(tipo, x, chip) {
   const e = x.escaneo || {};
   if (e.path) return `<span class="ctl azul" title="Archivo firmado enviado${e.por ? ' por ' + escHtml(String(e.por).split('@')[0]) : ''}: el sistema le está leyendo el QR. En unos minutos figura como firmado (si la firma anterior se rechazó recién, puede tardar una hora). La lista se actualiza sola.">${_ICO.reloj}</span>` + _escOjo(tipo + '-' + x.id);
   if (e.error) chip = `<span class="ctl rojo" title="${escHtml('El archivo no sirvió: ' + e.error)}">${_ICO.alerta}</span>`;
   const ico = _escIcono(tipo, x.id, 'Escanear el documento ya firmado: se manda solo y en unos minutos figura como firmado (la hoja va boca abajo)');
   if (_escPide && _escPide.tipo === tipo && _escPide.id === x.id) return chip + ico;
-  return chip + ico + `<span class="ctl cambia esc" title="Adjuntar el PDF del documento ya firmado (si ya lo tenés escaneado)" onclick="event.stopPropagation();escAdjuntar('${tipo}', ${x.id})">${_ICO.subir}</span>`;
+  return chip + _hojaIcono(tipo, x.id) + ico + `<span class="ctl cambia esc" title="Adjuntar el PDF del documento ya firmado (si ya lo tenés escaneado)" onclick="event.stopPropagation();escAdjuntar('${tipo}', ${x.id})">${_ICO.subir}</span>`;
 }
 const _escFn = { recibo: 'doc.recibos_sueldo', sac: 'doc.recibos_sueldo', vacaciones: 'doc.vacaciones', tesoreria: 'doc.recibos_tes', respaldo: 'doc.observar' };
 async function _escCli(tipo) {
@@ -2778,7 +2853,7 @@ window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
   }, true);
 })();
 </script>
-<script src="manual.js?v=49"></script>
+<script src="manual.js?v=50"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

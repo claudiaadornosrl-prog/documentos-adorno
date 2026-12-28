@@ -33,7 +33,8 @@ function _manualSecciones() {
         'Si entrás con tu propio usuario y ya tenés el permiso (Marisa o un administrador), no aparece el candado.',
         'Filtrás por año y período; cada fila muestra si el recibo ya volvió firmado (✓) o sigue pendiente.',
         'Los SAC aparecen como fila propia con la etiqueta violeta "SAC", con su firma y su control independientes del recibo mensual.',
-        'Subir el recibo firmado desde acá: en la columna Estado de los que están sin firma hay dos íconos, la impresora (escanear) y ⬆ (adjuntar un PDF que ya tenés). Ver «Escanear un documento».',
+        'Imprimir el recibo para firmar: en los que están sin firma, la hojita de la columna Estado abre el mismo recibo de Colaboradores (con su QR) y el cuadro de impresión. Sirve también para el SAC. Lo imprimís, se firma y lo escaneás desde la impresora de la misma fila.',
+        'Subir el recibo firmado desde acá: en la columna Estado de los que están sin firma están la impresora (escanear) y ⬆ (adjuntar un PDF que ya tenés). Ver «Escanear un documento».',
         'El sistema procesa los escaneos solo, leyendo el código QR del recibo — si figura sin firma, el escaneo no llegó o el QR no se pudo leer.',
         '"Ver PDF" abre el recibo firmado archivado en OneDrive.',
         '↩ Rechazar firma (si un escaneo quedó mal): vuelve el recibo a "sin firma", le avisa a las encargadas del local y el PDF equivocado se BORRA del OneDrive y del archivero en unos minutos.',
@@ -46,6 +47,7 @@ function _manualSecciones() {
       pasos: [
         'Misma lógica que los recibos: cada notificación debe volver firmada y escaneada.',
         'El QR del PDF identifica el documento automáticamente al procesarlo.',
+        'Imprimir la notificación para firmar: en las que están sin firma, la hojita de la columna Estado abre la misma notificación de Colaboradores (con su QR) y el cuadro de impresión. Sale con la fecha del día en que la imprimís.',
         'Subir la notificación firmada desde acá: en la columna Estado de las que están sin firma, la impresora la escanea y ⬆ adjunta un PDF que ya tenés. Ver «Escanear un documento».',
         'Si rechazás una firma queda "↩ Rechazada" hasta que llegue el escaneo corregido, que se toma solo aunque se llame igual que el rechazado.',
       ],
