@@ -681,6 +681,14 @@ window.ADORNO_SSO = (function () {
   .ctl.verde { color: var(--green); } .ctl.violeta { color: #7c3aed; }
   .ctl.rechazo { color: #cbd5e1; cursor: pointer; } .ctl.rechazo:hover { color: var(--red); background: var(--red-bg); }
   /* (25-nov, JP) «Cambiar PDF» al lado del clip: gris tenue, azul al pasar el mouse */
+  /* (28-dic) escanear: girito mientras trabaja y menú «1 cara / 2 caras» */
+  .ctl.cambia.esc { color: #b45309; } .ctl.cambia.esc:hover { color: #78350f; background: #fef3c7; }
+  .ctl.esc-va { color: var(--primary); } .ctl.esc-va .ico { animation: escgira 1.2s linear infinite; }
+  @keyframes escgira { to { transform: rotate(360deg); } }
+  .esc-menu { position: fixed; z-index: 9000; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #f59e0b; border-radius: 999px; padding: 7px 12px; box-shadow: 0 8px 24px rgba(15,23,42,.18); font-size: 13px; font-weight: 600; color: #1f2937; }
+  .esc-menu button { border: 1px solid #f59e0b; background: #fef3c7; color: #78350f; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
+  .esc-menu button:hover { background: #fde68a; }
+  .esc-menu button.no { background: #fff; border-color: #9ca3af; color: #374151; }
   .ctl.cambia { color: #cbd5e1; cursor: pointer; width: 26px; } .ctl.cambia:hover { color: var(--primary); background: var(--gray-light); }
   .doc-link { display: inline-flex; color: var(--primary); padding: 4px; border-radius: 6px; }
   .doc-link:hover { background: var(--primary-bg); }
@@ -1477,6 +1485,8 @@ const _ICO = {
   alerta: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
   tacho: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
   clip: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>',
+  impresora: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+  girar: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>',
   subir: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
 };
 // (13-oct, JP) solo el ícono; el significado aparece al pasar el mouse
@@ -1635,6 +1645,7 @@ async function cargarRecibos() {
       });
     }
   });
+  await _escTraer(cli, ['recibo', 'sac'], v => _recibos.filter(x => x.id === v.ref_id && !!x.esSac === (v.tipo === 'sac')));
   populateFiltros('rec', _recibos.map(r => r.periodo));
   renderRecibos();
 }
@@ -1646,13 +1657,14 @@ async function cargarVacaciones() {
     .order('fecha_desde', { ascending: false });
   if (error) { console.error('vacaciones:', error); toast('No se pudieron cargar las vacaciones: ' + error.message, 'error'); return; }   // (16-nov) antes fallaba sin avisar
   _vacaciones = data || [];
+  await _escTraer(sb, ['vacaciones'], v => _vacaciones.filter(x => x.id === v.ref_id));
   populateFiltros('vac', _vacaciones.map(v => v.fecha_desde));
   renderVacaciones();
 }
 
 async function cargarTesoreria() {
   const { data, error } = await sb.from('tesoreria_movimientos')
-    .select('id, codigo_seguimiento, fecha, importe, descripcion, categoria_id, cuenta_id, cargado_por, cargado_at, requiere_firma, firmado_at, firmado_origen, pdf_path, controlado, controlado_por, controlado_at, firma_rechazada_at')
+    .select('id, codigo_seguimiento, fecha, importe, descripcion, categoria_id, cuenta_id, cargado_por, cargado_at, requiere_firma, firmado_at, firmado_origen, pdf_path, controlado, controlado_por, controlado_at, firma_rechazada_at, escaneo:extra->firmado_escaneo')
     .eq('requiere_firma', true)  // solo egresos que requieren firma
     .gte('fecha', RECIBOS_DESDE)  // solo sistema nuevo (desde mayo 2026)
     .order('fecha', { ascending: false });
@@ -1861,7 +1873,7 @@ ${escHtml(f.archivo_nombre || '')}">${_ICO.alerta}</span>`;
       <td class="desc-corta" style="max-width:150px" title="${escHtml(concepto)}">${escHtml(concepto)}</td>
       <td class="desc-corta" title="${escHtml(desc)}">${escHtml(desc)}${MODO_LOCAL && verObs && f.observacion_control ? `<div class="obs-txt">⚠ ${escHtml(f.observacion_control)}${f.observacion_control_por ? ' — ' + escHtml(String(f.observacion_control_por).split('@')[0]) : ''}</div>` : ''}</td>
       <td title="${escHtml(f.cargado_por || '')}">${escHtml(quien)}</td>
-      <td style="text-align:center;white-space:nowrap">${tieneArchivo ? `<a href="${escHtml(f.factura_path)}" target="_blank" class="doc-link" title="${esDep ? 'Abrir el comprobante' : 'Abrir la factura'}" onclick="event.stopPropagation()">${_ICO.clip}</a>` : `<span title="${/borrado/i.test(f.archivo_carpeta || '') ? 'El archivo ya no está en el OneDrive donde se guardó' : 'Sin archivo (rechazado o purgado por el circuito viejo)'}">—</span>`}${puedeObservar() && !f.reemplazo ? `<span class="ctl cambia" title="Cambiar el PDF (por ejemplo, ahora está firmado): subís el nuevo y reemplaza al del OneDrive" onclick="event.stopPropagation();docCambiarPdf(${f.id})">${_ICO.subir}</span>` : ''}</td>
+      <td style="text-align:center;white-space:nowrap">${tieneArchivo ? `<a href="${escHtml(f.factura_path)}" target="_blank" class="doc-link" title="${esDep ? 'Abrir el comprobante' : 'Abrir la factura'}" onclick="event.stopPropagation()">${_ICO.clip}</a>` : `<span title="${/borrado/i.test(f.archivo_carpeta || '') ? 'El archivo ya no está en el OneDrive donde se guardó' : 'Sin archivo (rechazado o purgado por el circuito viejo)'}">—</span>`}${puedeObservar() && !f.reemplazo ? `<span class="ctl cambia" title="Cambiar el PDF (por ejemplo, ahora está firmado): subís el nuevo y reemplaza al del OneDrive" onclick="event.stopPropagation();docCambiarPdf(${f.id})">${_ICO.subir}</span>${_escIcono('respaldo', f.id, 'Escanear ' + (esDep ? 'el comprobante' : 'la factura') + ' y ponerlo como PDF de este movimiento (la hoja va boca abajo)')}` : ''}</td>
       <td style="text-align:center">${enviada}</td>
       <td style="white-space:nowrap;">${chipControl('tesoreria', f.id, f.controlado, f.controlado_por, f.controlado_at)}${obs}</td>
     </tr>`;
@@ -1941,7 +1953,7 @@ function renderRecibos() {
       <td>${escHtml(emp.local || '')}</td>
       <td>${fmtPeriodo(r.periodo)}${r.esSac ? ' <span class="chip" style="background:#ede9fe;color:#5b21b6;">SAC</span>' : ''}</td>
       <td style="white-space:nowrap">${fmtMoneda(r.recibo_neto)}</td>
-      <td style="text-align:center;white-space:nowrap">${chip}</td>
+      <td style="text-align:center;white-space:nowrap">${firmado ? chip : _escChip(tipoDoc, r, chip)}</td>
       <td>${firmado ? fmtFecha(r.pdf_firmado_at) : '—'}</td>
       <td style="text-align:center">${r.pdf_url_firmado ? (url ? `<a href="${url}" target="_blank" class="doc-link" title="Abrir el PDF en SharePoint" onclick="event.stopPropagation()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></a>` : '<span title="Ruta vieja, no se puede abrir desde acá">⚠️</span>') : '—'}</td>
       <td>${chipControl(tipoDoc, r.id, r.controlado, r.controlado_por, r.controlado_at)}</td>
@@ -2025,7 +2037,7 @@ function renderVacaciones() {
       <td>${fmtFecha(v.fecha_desde)} → ${fmtFecha(v.fecha_hasta)}</td>
       <td>${v.dias || '—'}</td>
       <td style="text-align:center">${tipoIco}</td>
-      <td style="text-align:center;white-space:nowrap">${chip}</td>
+      <td style="text-align:center;white-space:nowrap">${!firmado && ['aprobada', 'tomada', 'pagada'].includes(v.estado) ? _escChip('vacaciones', v, chip) : chip}</td>
       <td>${firmado ? fmtFecha(v.documento_firmado_at) : '—'}</td>
       <td>${chipControl('vacaciones', v.id, v.controlado, v.controlado_por, v.controlado_at)}</td>
     </tr>`;
@@ -2107,7 +2119,7 @@ function renderTesoreria() {
       <td>${escHtml(_categorias[t.categoria_id] || '')}</td>
       <td class="desc-corta" title="${escHtml(desc)}">${escHtml(desc)}</td>
       <td title="${escHtml(t.cargado_por || '')}">${escHtml(quien)}</td>
-      <td style="text-align:center;white-space:nowrap">${chip}</td>
+      <td style="text-align:center;white-space:nowrap">${firmado ? chip : _escChip('tesoreria', t, chip)}</td>
       <td>${firmado ? fmtFecha(t.firmado_at) : '—'}</td>
       <td>${chipControl('tesoreria', t.id, t.controlado, t.controlado_por, t.controlado_at)}</td>
     </tr>`;
@@ -2166,12 +2178,12 @@ function _elegirArchivo(accept) {
     inp.click();
   });
 }
-async function docCambiarPdf(id) {
+async function docCambiarPdf(id, escaneo) {   // (28-dic) escaneo = PDF que viene del escáner
   if (_soloMirar()) return;
   const mov = [..._facturas, ..._depositos].find(x => x.id === id);
   if (!mov) return;
   if (mov.reemplazo) { toast('Ya hay un PDF nuevo esperando para este movimiento: en unos minutos queda puesto', 'error'); return; }
-  const file = await _elegirArchivo('application/pdf,image/*');
+  const file = escaneo || await _elegirArchivo('application/pdf,image/*');
   if (!file) return;
   if (file.size > 15 * 1024 * 1024) { toast('El archivo es muy grande (máximo 15 MB)', 'error'); return; }
   const esDep = mov.respaldo_tipo === 'deposito';
@@ -2181,7 +2193,7 @@ async function docCambiarPdf(id) {
     ? 'Reemplaza al archivo que está en el OneDrive (' + (mov.archivo_carpeta || '') + ' / ' + (mov.archivo_nombre || '') + '): queda con el mismo nombre y en la misma carpeta, y el anterior se guarda como versión vieja.'
     : 'Como no hay archivo en el OneDrive, entra como nuevo a CONTABILIZAR / 1 - SIN CONTABILIZAR.';
   const motivo = prompt('Cambiar el ' + (esDep ? 'comprobante' : 'PDF de la factura') + ' de ' + fmtFecha(mov.fecha) + ' · ' + fmtMoneda(mov.importe) + ' · ' + String(mov.descripcion || '').slice(0, 50) + NL + NL
-    + 'Archivo nuevo: ' + file.name + NL + donde + NL + 'Se saca el tilde de control: hay que volver a controlarlo.' + NL + NL
+    + 'Archivo nuevo: ' + (escaneo ? 'el escaneo recién hecho' : file.name) + NL + donde + NL + 'Se saca el tilde de control: hay que volver a controlarlo.' + NL + NL
     + '¿Por qué se cambia? (ej: "ahora está firmado")');
   if (motivo === null) return;
   if (!motivo.trim()) { toast('Escribí el motivo', 'error'); return; }
@@ -2262,6 +2274,167 @@ async function docRechazarFirma(tipo, id) {
   if (error) { toast('No se pudo rechazar la firma: ' + error.message, 'error'); return; }
   toast('✍ Firma rechazada — se avisó a ' + ((data && data.local) || 'el local') + ' para rehacerla' + ((data && data.borrar_path) ? '. El PDF se borra del OneDrive en unos minutos.' : ''));
   cargarTodo();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// ESCANEAR (28-dic-2026, JP: «con el mismo botoncito que armamos para los otros módulos… que todos los apartados tengan la
+// función de poder escanear un documento»). El mismo circuito de Clientes › Correo y Tesorería: la carpeta del escáner que
+// esa computadora ya tiene conectada (los módulos comparten el navegador) y el programita escaner_clientes.ps1. Acá se deja
+// «escanear.pedido» y se espera el PDF. «escanear.quien» lleva un código propio, así Clientes no lo toma para un mail.
+//   · Recibos de sueldo, SAC y Vacaciones: bucket doc-escaneos + doc_escaneo_subir; en el servidor,
+//     22_documentos_escaneados.py lee el QR (tiene que ser el de ESE documento), archiva y marca firmado.
+//   · Recibos de Tesorería: lo que ya usa Tesorería (firmados/<mov> + tesoreria_recibo_escaneo_subir).
+//   · Facturas y Depósitos: «Cambiar PDF» con el archivo escaneado.
+// En los que se firman también se puede adjuntar el PDF (⬆) desde cualquier computadora: mismo camino, sin escáner.
+// ═══════════════════════════════════════════════════════════════════════
+const ESC_OK = typeof window.showDirectoryPicker === 'function';
+const ESC_PC = 'doc-' + Math.random().toString(36).slice(2, 10);
+let _escDir = null, _escPide = null;   // _escPide: { tipo, id } mientras escanea o sube
+const _escPausa = ms => new Promise(r => setTimeout(r, ms));
+const _escPre = { recibo: ['rec'], sac: ['rec'], vacaciones: ['vac'], tesoreria: ['tes'], respaldo: ['fac', 'dep'] };
+function _escPintar(tipo) {
+  (tipo ? _escPre[tipo] : _cuentas.length ? ['rec', 'vac', 'tes', 'fac', 'dep'] : []).forEach(p => (_DOC_RENDERS[p] || (() => {}))());
+}
+async function _escLeerDir() {
+  const db = await new Promise((ok, mal) => { const r = indexedDB.open('crm_cor_escaner', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+  try { return await new Promise(ok => { const q = db.transaction('kv').objectStore('kv').get('dir'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } finally { db.close(); }
+}
+if (ESC_OK) _escLeerDir().then(h => { if (h) { _escDir = h; _escPintar(); } }).catch(e => console.warn('[escáner]', e));
+
+// los escaneos en camino o que no sirvieron (recibos y vacaciones); si falla, la lista se ve igual, sin ese dato
+async function _escTraer(cli, tipos, filasDe) {
+  const { data, error } = await cli.rpc('doc_escaneos_ver', { p_tipos: tipos });
+  if (error) { console.warn('[escaneos]', error.message); return; }
+  (data || []).forEach(v => filasDe(v).forEach(x => { x.escaneo = { path: v.estado === 'pendiente' ? 1 : null, error: v.error, por: v.por, at: v.at }; }));
+}
+// ícono 🖨 (solo si esta computadora tiene el escáner conectado)
+function _escIcono(tipo, id, titulo) {
+  if (_escPide && _escPide.tipo === tipo && _escPide.id === id) return `<span class="ctl esc-va" title="Trabajando con el archivo…" onclick="event.stopPropagation()">${_ICO.girar}</span>`;
+  if (!_escDir) return '';
+  return `<span class="ctl cambia esc" title="${escHtml(titulo)}" onclick="event.stopPropagation();escAbrir(this, '${tipo}', ${id})">${_ICO.impresora}</span>`;
+}
+// estado de un documento sin firmar + 🖨 escanear + ⬆ adjuntar
+function _escChip(tipo, x, chip) {
+  const e = x.escaneo || {};
+  if (e.path) return `<span class="ctl azul" title="Archivo firmado enviado${e.por ? ' por ' + escHtml(String(e.por).split('@')[0]) : ''}: el sistema le está leyendo el QR. En unos minutos figura como firmado (si la firma anterior se rechazó recién, puede tardar una hora).">${_ICO.reloj}</span>`;
+  if (e.error) chip = `<span class="ctl rojo" title="${escHtml('El archivo no sirvió: ' + e.error)}">${_ICO.alerta}</span>`;
+  const ico = _escIcono(tipo, x.id, 'Escanear el documento ya firmado: se manda solo y en unos minutos figura como firmado (la hoja va boca abajo)');
+  if (_escPide && _escPide.tipo === tipo && _escPide.id === x.id) return chip + ico;
+  return chip + ico + `<span class="ctl cambia esc" title="Adjuntar el PDF del documento ya firmado (si ya lo tenés escaneado)" onclick="event.stopPropagation();escAdjuntar('${tipo}', ${x.id})">${_ICO.subir}</span>`;
+}
+const _escFn = { recibo: 'doc.recibos_sueldo', sac: 'doc.recibos_sueldo', vacaciones: 'doc.vacaciones', tesoreria: 'doc.recibos_tes', respaldo: 'doc.observar' };
+async function _escCli(tipo) {
+  const cli = tipo === 'recibo' || tipo === 'sac' ? _sbRec() : await _cliPara(_escFn[tipo]);
+  if (!cli) toast('No tenés permiso para subir este documento', 'error');
+  return cli;
+}
+function _escCerrarMenu() { document.querySelectorAll('.esc-menu').forEach(m => m.remove()); }
+document.addEventListener('click', e => { if (!e.target.closest('.esc-menu')) _escCerrarMenu(); });
+window.addEventListener('scroll', _escCerrarMenu, true);
+async function escAbrir(btn, tipo, id) {
+  _escCerrarMenu();
+  if (_soloMirar()) return;
+  if (_escPide) { toast('Esperá a que termine el escaneo anterior', 'error'); return; }
+  if (tipo !== 'respaldo') { escEscanear(tipo, id, 1); return; }   // lo que se firma es una hoja: escanea directo
+  const b = btn.getBoundingClientRect(), m = document.createElement('div');
+  m.className = 'esc-menu';
+  m.innerHTML = `Escanear: <button type="button" onclick="_escCerrarMenu();escEscanear('respaldo', ${id}, 1)">1 cara</button><button type="button" onclick="_escCerrarMenu();escEscanear('respaldo', ${id}, 2)">2 caras</button><button type="button" class="no" onclick="_escCerrarMenu()">Cerrar</button>`;
+  document.body.appendChild(m);
+  m.style.left = Math.max(8, Math.min(b.left - 60, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = (b.bottom + m.offsetHeight + 10 > innerHeight ? b.top - m.offsetHeight - 6 : b.bottom + 6) + 'px';
+}
+async function escEscanear(tipo, id, caras) {
+  if (_escPide) return;
+  _escPide = { tipo, id };
+  try {
+    const op = { mode: 'readwrite' };   // primero el permiso de la carpeta: el navegador lo pide solo con el toque recién hecho
+    if ((await _escDir.queryPermission(op)) !== 'granted' && (await _escDir.requestPermission(op)) !== 'granted') throw new Error('Para escanear hay que tocar «Permitir» en el cartel del navegador');
+    const cli = await _escCli(tipo); if (!cli) return;
+    if (tipo !== 'respaldo' && !(await _registrarQuien(_escFn[tipo], _detalleDoc(tipo, id, 'escanear el documento firmado')))) return;
+    _escPintar(tipo);
+    toast('🖨️ Escaneando…');
+    const file = await _escPedir(caras);
+    if (tipo === 'respaldo') await docCambiarPdf(id, file);
+    else await _escSubir(cli, tipo, id, file);
+  } catch (e) {
+    console.warn('[escáner]', e);
+    toast(e && e.name && e.name !== 'Error' ? 'Se perdió la conexión con la carpeta del escáner. Fijate que la computadora del escáner esté prendida y probá de nuevo.' : e.message, 'error');
+  } finally { _escPide = null; _escPintar(tipo); }
+}
+async function escAdjuntar(tipo, id) {
+  if (_soloMirar() || _escPide) return;
+  const file = await _elegirArchivo('application/pdf');
+  if (!file) return;
+  if (!/\.pdf$/i.test(file.name)) { toast('Tiene que ser un PDF', 'error'); return; }
+  if (file.size > 15 * 1024 * 1024) { toast('El archivo es muy grande (máximo 15 MB)', 'error'); return; }
+  _escPide = { tipo, id };
+  try {
+    const cli = await _escCli(tipo); if (!cli) return;
+    if (!(await _registrarQuien(_escFn[tipo], _detalleDoc(tipo, id, 'adjuntar el documento firmado')))) return;
+    _escPintar(tipo);
+    await _escSubir(cli, tipo, id, file);
+  } catch (e) { toast(e.message, 'error'); }
+  finally { _escPide = null; _escPintar(tipo); }
+}
+async function _escSubir(cli, tipo, id, file) {
+  const tes = tipo === 'tesoreria';
+  const path = `${tes ? 'firmados' : tipo}/${id}-${Date.now()}.pdf`;
+  const { error: eUp } = await cli.storage.from(tes ? 'tesoreria-facturas' : 'doc-escaneos').upload(path, file, { contentType: 'application/pdf', upsert: false });
+  if (eUp) throw new Error('No se pudo subir el archivo: ' + eUp.message);
+  const { error } = tes ? await cli.rpc('tesoreria_recibo_escaneo_subir', { p_mov_id: id, p_path: path })
+    : await cli.rpc('doc_escaneo_subir', { p_tipo: tipo, p_id: id, p_path: path });
+  if (error) throw new Error(error.message || 'No se pudo anotar el archivo');
+  const x = tes ? _tesoreria.find(t => t.id === id) : tipo === 'vacaciones' ? _vacaciones.find(v => v.id === id)
+    : _recibos.find(r => r.id === id && !!r.esSac === (tipo === 'sac'));
+  if (x) x.escaneo = { path };
+  toast('✓ Archivo enviado: en unos minutos figura como firmado');
+}
+async function _escArchivo(n) { try { return await (await _escDir.getFileHandle(n)).getFile(); } catch (_) { return null; } }
+async function _escEscribir(n, txt) { const w = await (await _escDir.getFileHandle(n, { create: true })).createWritable(); await w.write(txt); await w.close(); }
+async function _escSacar(n) { try { await _escDir.removeEntry(n); } catch (_) {} }
+async function _escPdfs() { const r = []; for await (const [n, h] of _escDir.entries()) if (h.kind === 'file' && /\.pdf$/i.test(n)) r.push(n); return r; }
+// pide el escaneo y devuelve el PDF, ya sacado de la carpeta compartida (son documentos del personal: no quedan ahí)
+async function _escPedir(caras) {
+  let mio = false;
+  try {
+    const vivo = await _escArchivo('escanear.vivo');
+    if (!vivo || Date.now() - vivo.lastModified > 90000) throw new Error('El escáner no contesta. Fijate que el escáner y la computadora donde está enchufado estén prendidos, y probá de nuevo.');
+    const q = await _escArchivo('escanear.quien');
+    if (q && Date.now() - q.lastModified < 45000 && (await q.text()).trim() !== ESC_PC) throw new Error('El escáner se está usando para otra cosa. Esperá unos segundos y probá de nuevo.');
+    const antes = new Set(await _escPdfs());
+    await _escSacar('escanear.error');
+    await _escEscribir('escanear.quien', ESC_PC); mio = true;
+    for (let i = 0, creado = false; ; i++) {   // Chrome a veces corta la escritura: se reintenta, salvo que el programita ya lo haya tomado
+      try {
+        const fh = await _escDir.getFileHandle('escanear.pedido', { create: true }); creado = true;
+        const w = await fh.createWritable(); await w.write(String(caras)); await w.close(); break;
+      } catch (e) {
+        await _escPausa(600);
+        if (creado && !(await _escArchivo('escanear.pedido'))) break;
+        if (i >= 2) { await _escSacar('escanear.pedido'); throw new Error('No se pudo pedir el escaneo. Probá de nuevo.'); }
+      }
+    }
+    const t0 = Date.now(); let firma = '', fallas = 0;
+    while (true) {
+      await _escPausa(1500);
+      try {
+        const err = await _escArchivo('escanear.error');
+        if (err) { const tx = (await err.text()).trim(); await _escSacar('escanear.error'); throw Object.assign(new Error(tx || 'No se pudo escanear'), { esc: 1 }); }
+        const n = (await _escPdfs()).filter(x => !antes.has(x)).sort()[0];
+        const f = n && await _escArchivo(n);
+        if (f && f.size) {
+          const fi = n + '|' + f.size + '|' + f.lastModified;
+          if (fi === firma) { const file = new File([await f.arrayBuffer()], n, { type: 'application/pdf' }); await _escSacar(n); return file; }   // dos veces igual: ya terminó de escribirse
+          firma = fi;
+        }
+        fallas = 0;
+      } catch (e) { if (e.esc || ++fallas >= 5) throw e; }
+      if (Date.now() - t0 > 30000 && await _escArchivo('escanear.pedido')) { await _escSacar('escanear.pedido'); throw new Error('El escáner no contestó. Fijate que esté prendido y probá de nuevo.'); }
+      if (Date.now() - t0 > 180000) throw new Error('El escaneo tardó demasiado y no llegó ningún archivo. Probá de nuevo.');
+    }
+  } finally {
+    if (mio) setTimeout(async () => { if (_escPide) return; const q = await _escArchivo('escanear.quien'); if (q && (await q.text()).trim() === ESC_PC) await _escSacar('escanear.quien'); }, 8000);
+  }
 }
 
 function empty(msg) {
@@ -2477,7 +2650,7 @@ window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
   }, true);
 })();
 </script>
-<script src="manual.js?v=45"></script>
+<script src="manual.js?v=46"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

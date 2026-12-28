@@ -33,6 +33,7 @@ function _manualSecciones() {
         'Si entrás con tu propio usuario y ya tenés el permiso (Marisa o un administrador), no aparece el candado.',
         'Filtrás por año y período; cada fila muestra si el recibo ya volvió firmado (✓) o sigue pendiente.',
         'Los SAC aparecen como fila propia con la etiqueta violeta "SAC", con su firma y su control independientes del recibo mensual.',
+        'Subir el recibo firmado desde acá: en la columna Estado de los que están sin firma hay dos íconos, la impresora (escanear) y ⬆ (adjuntar un PDF que ya tenés). Ver «Escanear un documento».',
         'El sistema procesa los escaneos solo, leyendo el código QR del recibo — si figura sin firma, el escaneo no llegó o el QR no se pudo leer.',
         '"Ver PDF" abre el recibo firmado archivado en OneDrive.',
         '↩ Rechazar firma (si un escaneo quedó mal): vuelve el recibo a "sin firma", le avisa a las encargadas del local y el PDF equivocado se BORRA del OneDrive y del archivero en unos minutos.',
@@ -45,6 +46,7 @@ function _manualSecciones() {
       pasos: [
         'Misma lógica que los recibos: cada notificación debe volver firmada y escaneada.',
         'El QR del PDF identifica el documento automáticamente al procesarlo.',
+        'Subir la notificación firmada desde acá: en la columna Estado de las que están sin firma, la impresora la escanea y ⬆ adjunta un PDF que ya tenés. Ver «Escanear un documento».',
         'Si rechazás una firma queda "↩ Rechazada" hasta que llegue el escaneo corregido, que se toma solo aunque se llame igual que el rechazado.',
       ],
     },
@@ -54,6 +56,7 @@ function _manualSecciones() {
       pasos: [
         'Cada egreso de caja con respaldo "recibo" aparece acá con su estado de firma.',
         'Los escaneos entran por el mismo circuito de mail + QR que los recibos de sueldo.',
+        'También se puede subir el firmado desde acá: en la columna Estado, la impresora lo escanea y ⬆ adjunta el PDF. Es lo mismo que «Escanear firmado» de Tesorería. Ver «Escanear un documento».',
         'La columna Concepto es la categoría del movimiento en Tesorería (Retiro Juan Pablo, Retiro Claudia, Sueldos…).',
         'Una firma rechazada se ve como "↩ Rechazada" y sigue así hasta que llegue el escaneo corregido — el PDF viejo ya no la puede volver a marcar como firmada.',
       ],
@@ -71,6 +74,7 @@ function _manualSecciones() {
         '⚠ rojo en la columna Etapa (no confundir con el ⚠ de Observar, que está en la columna de control): el archivo ya no está donde el sistema lo guardó, y por eso la fila no se puede abrir. Casi siempre pasa porque en administración, al contabilizar, guardaron la factura como un archivo NUEVO (la volvieron a escanear, o la copiaron con otro nombre) y borraron el original. El sistema sigue el archivo si lo renombran o lo mueven de carpeta, pero no si hacen uno nuevo. Si es una copia idéntica la encuentra sola en menos de una hora y el ⚠ se va; si el archivo cambió, no puede saber cuál es. El tilde de control, si ya estaba, sigue valiendo: solo falta el link.',
         'Qué hacer con el ⚠ rojo: NO hace falta pedirle el archivo al local. La factura casi seguro está en el OneDrive con otro nombre (por ejemplo "G PROVEEDOR FC 1234 - VARIOS <LOCAL>" en CONTABILIZAR / 2 - CONTABILIZADO SIN CONTROLAR). Avisale a JP qué movimiento es (fecha, local e importe, o el código MOV que se ve al pasar el mouse) y, si administración sabe con qué nombre la guardó, mejor: JP la vuelve a vincular. Solo si de verdad se borró y no aparece en ningún lado: si alguien de la oficina tiene el PDF, se sube con «Cambiar PDF» (entra como nuevo a 1 - SIN CONTABILIZAR); si no, se observa para que el local la vuelva a adjuntar.',
         '⬆ Cambiar PDF (la flechita gris al lado del clip; la ve quien tiene el permiso «Observar o rechazar»): sirve cuando hay que poner otro archivo, por ejemplo porque ahora está firmado o porque se escaneó mejor. Tocás la flechita, elegís el archivo nuevo (PDF o foto, hasta 15 MB) y escribís el motivo. Si el archivo está en el OneDrive, en unos minutos (como mucho 10) el nuevo reemplaza al viejo en el MISMO lugar: mismo nombre y misma carpeta donde lo tiene administración, y el anterior queda guardado como versión vieja del OneDrive. Si no había archivo (rechazado o ⚠ rojo), entra como nuevo a 1 - SIN CONTABILIZAR en menos de una hora. Mientras tanto la Etapa muestra un reloj azul. En los dos casos se saca el tilde de control: hay que abrir el PDF nuevo y volver a controlarlo. Queda registrado quién lo cambió y por qué.',
+        'Escanear (la impresora al lado de la flechita ⬆): escanea la hoja y la pone como PDF de ese movimiento, igual que «Cambiar PDF» pero sin buscar el archivo. Elegís 1 cara o 2 caras y, cuando termina, escribís el motivo. Ver «Escanear un documento».',
         'Para que no pase (administración, en el OneDrive): renombrá con "Cambiar nombre" y pasá de carpeta con "Mover a" (o cortar y pegar, o arrastrar). Si la volvés a escanear, entrá al OneDrive por la web, subí el escaneo nuevo con "Cargar" a la misma carpeta, con el MISMO nombre exacto que el viejo, y elegí "Reemplazar"; después renombrala y movela. Nunca copiarla y borrar la original, ni bajarla y volverla a subir.',
       ],
     },
@@ -79,6 +83,7 @@ function _manualSecciones() {
       desc: 'Depósitos bancarios cargados desde Tesorería con el comprobante adjunto.',
       pasos: [
         'Mismo funcionamiento que Facturas: "Ver comprobante" abre la foto, se controla con ☑, se puede ⚠ observar y se puede cambiar el archivo con la flechita ⬆ «Cambiar PDF».',
+        'También se puede escanear el comprobante con la impresora que está al lado de la flechita ⬆.',
         'Clodi te lo puede dejar preparado: decile «observá el depósito de Unicenter del 3/11: el comprobante es de otro día». Igual que en Facturas, se manda recién cuando tocás Enviar.',
         'Es el tercer tipo de respaldo que se elige al cargar en Tesorería: recibo firmado / factura / depósito bancario.',
         'El comprobante se guarda solo en el OneDrive: entra por CONTABILIZAR / 1 - SIN CONTABILIZAR y administración, después de conciliarlo, lo archiva en <año>/RECIBOS Y RETIROS LOCALES/<MES> (junto a los recibos de caja). El link lo sigue aunque lo muevan o lo renombren.',
@@ -108,6 +113,19 @@ function _manualSecciones() {
         'Ocultar columnas: en el mismo menú, «Ocultar columna». Para volver a verlas: «Mostrar» en la barrita de arriba de la tabla, o «Columnas» en el menú de cualquier título. Las columnas ocultas se recuerdan en esa computadora.',
         'Agrandar o achicar columnas: arrastrar el borde derecho del título. Doble clic en ese borde (o «Anchos automáticos» en el menú) vuelve al ancho normal. Los anchos también se recuerdan en esa computadora.',
         'Los filtros del embudito duran mientras la página esté abierta; al recargarla, la tabla vuelve a mostrarse completa.',
+      ],
+    },
+    {
+      icon: '🖨️', titulo: 'Escanear un documento',
+      desc: 'El mismo botón de escanear de Clientes y Tesorería, en todos los apartados de Documentos.',
+      pasos: [
+        'La impresora aparece solo en las computadoras que ya tienen el escáner conectado (se conecta una vez, desde Clientes › Correo, tocando la impresora). Si no la ves, usá ⬆ para adjuntar el PDF.',
+        'Prendé el escáner, poné la hoja boca abajo y tocá la impresora de la fila del documento. Si el navegador pregunta por la carpeta, tocá «Permitir».',
+        'Recibos de sueldo, SAC, vacaciones y recibos de Tesorería: se escanea 1 cara y se manda solo. La fila queda con un reloj azul mientras el sistema lee el código QR, y en unos 10 minutos figura firmada (tocá recargar para verlo). El PDF queda en el OneDrive en el mismo lugar que los que llegan por mail.',
+        'El QR tiene que ser el de ESA fila: si la hoja es de otro documento o el QR no se lee, no se marca nada y aparece un ⚠ rojo; al pasar el mouse dice el motivo. Se vuelve a escanear y listo.',
+        'Si rechazaste una firma recién, el escaneo nuevo puede tardar hasta una hora: el sistema espera a que se borre el PDF viejo.',
+        'Facturas y depósitos: elegís 1 cara o 2 caras, escribís el motivo y el PDF reemplaza al anterior (hay que volver a controlarlo). Hace falta el permiso «Observar o rechazar».',
+        'Si dice que el escáner no contesta o que no encuentra ninguno, casi siempre es que se apagó solo: prendelo y probá de nuevo.',
       ],
     },
     {

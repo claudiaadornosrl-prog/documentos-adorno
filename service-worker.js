@@ -3,7 +3,7 @@
 // Estrategia: network-first (siempre intentar última versión)
 // ═══════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'docs-v97-clodi-precargas';   // (1-dic) Clodi: buscar_documentos (consulta) y observar_movimiento (se manda con Enviar) + filtro de mes + manual v45
+const CACHE_VERSION = 'docs-v98-escanear';   // (28-dic) botón Escanear en todos los apartados + adjuntar el firmado + manual v46
 const CACHE_ASSETS = [
   'fonts/URWGothic-Book.ttf',
   './',
