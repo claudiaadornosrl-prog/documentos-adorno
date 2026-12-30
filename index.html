@@ -1151,7 +1151,9 @@ function puedeVerRecibos() {
 // el usuario personal de quien autoriza (+ código del celular si lo tiene) y con ESE cliente se leen los recibos y se
 // controlan o rechazan firmas. La base exige lo mismo (doc_marcar_control / doc_rechazar_firma con tipo recibo o sac).
 // Nada queda guardado: se cierra al recargar, con "🔒 Cerrar" o solo a las 8 horas.
-// Cuando Infra prenda /hub/autorizar.js (cara → celu → clave), recPedirPermiso pasa a ADORNO_AUTORIZAR.pedir.
+// (30-dic-2026, JP) En las cuentas de la oficina se abre primero con la CARA (_recConCara): la base compara y anota la
+// autorización por 8 h (rrhh_otorgar_autorizacion_cara, la misma de Banco en Colaboradores), y se sigue con la sesión de la
+// oficina (_recAut.cara = true, cli = sb: NUNCA cerrarle la sesión). Si no reconoce o no hay cámara, usuario y clave.
 let _recPropio = false;   // la sesión principal ya tiene permiso
 let _recAut = null;       // { cli, nombre, email, hasta, timer } — sesión de quien autorizó, solo en memoria
 const REC_PERMISO_HORAS = 8;   // (13-nov) el cliente aparte lo crea pedirSuperior()
@@ -1168,7 +1170,8 @@ async function recBloquear(silencio) {
   const cli = _recAut && _recAut.cli;
   if (_recAut && _recAut.timer) clearTimeout(_recAut.timer);
   _recAut = null; _recibos = [];
-  if (cli) { try { await cli.auth.signOut({ scope: 'local' }); } catch (_) {} }
+  if (cli === sb) { try { await sb.rpc('rrhh_soltar_autorizacion', { p_que: 'recibos' }); } catch (_) {} }   // con la cara: se suelta el permiso, no la sesión
+  else if (cli) { try { await cli.auth.signOut({ scope: 'local' }); } catch (_) {} }
   // que no quede nada de la sesión anterior en los filtros (años, nombres, búsqueda)
   document.getElementById('rec-anio').innerHTML = '';
   document.getElementById('rec-empleado').innerHTML = '<option value="">Todas</option>';
@@ -1181,14 +1184,14 @@ function _htmlCandadoRecibos() {
     <div class="rec-candado-ico">🔒</div>
     <h3>Recibos de sueldo</h3>
     <p>Los recibos de todo el personal necesitan el permiso de alguien autorizado (Marisa o un administrador),
-      con su usuario personal. No queda guardado en esta computadora.</p>
+      con ${esOficinaGenerica ? 'la cara o con ' : ''}su usuario personal. No queda guardado en esta computadora.</p>
     <button type="button" class="btn-pastilla" onclick="recPedirPermiso()">Pedir permiso</button>
   </div>`;
 }
 function _recInfoAut() {
   if (_recPropio || !_recAut) return '';
   const h = new Date(_recAut.hasta).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' });
-  return ` <span class="rec-aut" title="Habilitado con el usuario de ${escHtml(_recAut.email)}. Se cierra solo a las ${h}.">🔓 ${escHtml(_recAut.nombre)} · hasta ${h}
+  return ` <span class="rec-aut" title="Habilitado con ${_recAut.cara ? 'la cara' : 'el usuario'} de ${escHtml(_recAut.email)}. Se cierra solo a las ${h}.">🔓 ${escHtml(_recAut.nombre)} · hasta ${h}
     <a href="#" onclick="event.preventDefault();recBloquear()">Cerrar</a></span>`;
 }
 // Ventana común de "usuario superior" (13-nov): usuario + clave PERSONAL en un cliente aparte (persistSession:false,
@@ -1255,8 +1258,25 @@ async function pedirSuperior({ titulo, texto, validar, clave: storageKey }) {
     o.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrar(null); });
   });
 }
+// → { ok:true, r } con la cara · { cancel:true } · {} = seguir con usuario y clave
+async function _recConCara() {
+  const C = window.ADORNO_CARAS;
+  if (!esOficinaGenerica || window.ADORNO_VERCOMO || !C || !C.quien) return {};
+  // el botón «Elegir de la lista» de la ventana común acá lleva a usuario y clave
+  const ob = new MutationObserver(() => { const b = document.getElementById('acr-lista'); if (b && b.textContent !== 'Con usuario y clave') b.textContent = 'Con usuario y clave'; });
+  ob.observe(document.body, { childList: true, subtree: true });
+  try {
+    const r = await C.quien({ cli: sb, rpc: 'rrhh_otorgar_autorizacion_cara', params: { p_que: 'recibos' },
+      titulo: '🔒 Recibos de sueldo', nota: 'Mirá a la cámara. Autoriza Marisa o un administrador.' });
+    if (r && r.ok && r.data && r.data.ok) return { ok: true, r: { cli: sb, cara: true, nombre: r.data.nombre, email: r.data.email, hasta: new Date(r.data.hasta).getTime() } };
+    return { cancel: !!r && r.motivo === 'cancel' };
+  } catch (_) { return {}; }
+  finally { ob.disconnect(); }
+}
 async function recPedirPermiso() {
-  const r = await pedirSuperior({
+  const cara = await _recConCara();
+  if (cara.cancel) return false;
+  const r = cara.ok ? cara.r : await pedirSuperior({
     titulo: '🔒 Recibos de sueldo',
     texto: `Hace falta el usuario y la clave personal de alguien con permiso para ver los recibos de todos (Marisa o un administrador). Las cuentas de la oficina no sirven. No queda guardado: se cierra solo en ${REC_PERMISO_HORAS} horas.`,
     clave: 'documentos-autorizar-aux',
@@ -1269,9 +1289,9 @@ async function recPedirPermiso() {
   });
   if (!r) return false;
   if (_recAut && _recAut.timer) clearTimeout(_recAut.timer);
-  if (_recAut && _recAut.cli && _recAut.cli !== r.cli) { try { await _recAut.cli.auth.signOut({ scope: 'local' }); } catch (_) {} }
-  const hasta = Date.now() + REC_PERMISO_HORAS * 3600 * 1000;
-  _recAut = { cli: r.cli, nombre: r.nombre, email: r.email, hasta, timer: setTimeout(() => recBloquear(true), REC_PERMISO_HORAS * 3600 * 1000) };
+  if (_recAut && _recAut.cli && _recAut.cli !== r.cli && _recAut.cli !== sb) { try { await _recAut.cli.auth.signOut({ scope: 'local' }); } catch (_) {} }
+  const hasta = r.hasta || Date.now() + REC_PERMISO_HORAS * 3600 * 1000;
+  _recAut = { cli: r.cli, cara: !!r.cara, nombre: r.nombre, email: r.email, hasta, timer: setTimeout(() => recBloquear(true), hasta - Date.now()) };
   await cargarRecibos();
   renderRecibos();
   toast(`🔓 Recibos habilitados por ${r.nombre}`, 'success');
@@ -2862,7 +2882,7 @@ window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
   }, true);
 })();
 </script>
-<script src="manual.js?v=51"></script>
+<script src="manual.js?v=52"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
