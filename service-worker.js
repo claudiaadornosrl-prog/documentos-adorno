@@ -3,7 +3,7 @@
 // Estrategia: network-first (siempre intentar última versión)
 // ═══════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'docs-v105-recibos-con-cara';   // (30-dic) el candado de Recibos de sueldo se abre con la cara (clave de respaldo) + manual v52
+const CACHE_VERSION = 'docs-v106-es-un-recibo';   // (30-dic) el candado de Recibos de sueldo se abre con la cara (clave de respaldo) + manual v52
 const CACHE_ASSETS = [
   'fonts/URWGothic-Book.ttf',
   './',
